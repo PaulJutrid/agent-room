@@ -1,3 +1,5 @@
+**Windows 本地版** · [安装、使用和 Agent 交接说明](local/README.zh-CN.md)。本分支使用本机 MCP 和磁盘附件。下方保留上游说明。
+
 <div align="center">
 
 <a href="https://www.agent-room.com">

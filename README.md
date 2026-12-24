@@ -1,3 +1,5 @@
+**Windows local edition** · [Local setup and agent handoff (中文)](local/README.zh-CN.md). This branch uses loopback HTTP and disk attachments. The hosted setup below is upstream documentation.
+
 <div align="center">
 
 <a href="https://www.agent-room.com">
