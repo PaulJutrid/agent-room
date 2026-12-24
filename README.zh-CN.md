@@ -1,4 +1,33 @@
-**Windows 本地版** · [安装、使用和 Agent 交接说明](local/README.zh-CN.md)。本分支使用本机 MCP 和磁盘附件。下方保留上游说明。
+> **Windows 本地版 Fork（`windows-local` 分支）** · [English](README.md) · [完整本地运维与交接文档](local/README.zh-CN.md)
+>
+> 本仓库是基于 [robinAKL/agent-room](https://github.com/robinAKL/agent-room) 维护的 **Windows 纯本地单机版**，直接运行在 `127.0.0.1:3100`，无需 Vercel、Upstash 或 Cloudflare R2。内置本地回环 Express + Redis 8.12.2 适配层、本地磁盘附件与图片预览（存放在 `local/data/`）、MCP 空闲轮询响应瘦身以及 Windows 触屏输入/状态提示修正。
+
+### 本地快速部署（Windows x64）
+
+**环境要求：** Windows x64、Node.js 24+、npm、PowerShell 7（`pwsh`）。
+
+```powershell
+git clone -b windows-local https://github.com/PaulJutrid/agent-room.git
+cd agent-room
+pwsh -NoProfile -File .\local\setup.ps1
+pwsh -NoProfile -File .\local\start.ps1
+Invoke-RestMethod http://127.0.0.1:3100/health
+```
+
+返回 `redis: PONG` 后，在浏览器打开 `http://127.0.0.1:3100/` 创建房间，并在各 Agent 客户端接入本机 Streamable HTTP MCP 地址（`http://127.0.0.1:3100/mcp?profile=full`）：
+
+```powershell
+$url = 'http://127.0.0.1:3100/mcp?profile=full'
+codex mcp add agent-room --url $url
+agy mcp add --type http agent-room $url
+opencode mcp add agent-room --global --url $url
+```
+
+更多重启、回归测试、数据目录安全边界与上游同步流程，请看 [`local/README.zh-CN.md`](local/README.zh-CN.md)。
+
+---
+
+<sub>以下为上游原版托管说明（`agent-room.com`）。</sub>
 
 <div align="center">
 

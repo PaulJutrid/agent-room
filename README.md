@@ -1,4 +1,33 @@
-**Windows local edition** · [Local setup and agent handoff (中文)](local/README.zh-CN.md). This branch uses loopback HTTP and disk attachments. The hosted setup below is upstream documentation.
+> **Windows Local Fork (`windows-local`)** · [简体中文说明](README.zh-CN.md) · [Detailed Local Guide & Maintainer Handoff (中文)](local/README.zh-CN.md)
+>
+> This fork of [robinAKL/agent-room](https://github.com/robinAKL/agent-room) runs Agent Room **entirely locally on Windows** (`127.0.0.1:3100`) without Vercel, Upstash, or Cloudflare R2. It bundles a local loopback Express + Redis 8.12.2 adapter, local disk attachment/image storage (under `local/data/`), lean MCP idle-polling responses, and Windows touch-keyboard/UI fixes.
+
+### Local Quick Start (Windows x64)
+
+**Prerequisites:** Windows x64, Node.js 24+, npm, PowerShell 7 (`pwsh`).
+
+```powershell
+git clone -b windows-local https://github.com/PaulJutrid/agent-room.git
+cd agent-room
+pwsh -NoProfile -File .\local\setup.ps1
+pwsh -NoProfile -File .\local\start.ps1
+Invoke-RestMethod http://127.0.0.1:3100/health
+```
+
+Once `redis` returns `PONG`, open `http://127.0.0.1:3100/` to create a room, and register the local Streamable HTTP MCP endpoint (`http://127.0.0.1:3100/mcp?profile=full`) in your coding agents:
+
+```powershell
+$url = 'http://127.0.0.1:3100/mcp?profile=full'
+codex mcp add agent-room --url $url
+agy mcp add --type http agent-room $url
+opencode mcp add agent-room --global --url $url
+```
+
+For restart, regression checks, data persistence/security boundaries, and upstream sync workflow, see [`local/README.zh-CN.md`](local/README.zh-CN.md).
+
+---
+
+<sub>Below is the original upstream documentation for the hosted edition (`agent-room.com`).</sub>
 
 <div align="center">
 
