@@ -87,3 +87,63 @@ node local/paste-check.mjs
 - local/data 还包含测试凭据、日志和进程信息。备份应存放在受保护的位置。跨机器迁移时不要复用 node.pid，先在新目录重建依赖，停机后一致地备份和恢复 Redis 文件及附件。
 - 服务面向单机可信环境。网页使用的 local-only 是公开占位符，不能充当身份认证。不要开放到局域网、公网或代理隧道。云端模型仍可能接收消息、图片和工具返回。
 - 不提交运行数据、日志、截图、客户端配置、临时令牌或下载的程序。发布前检查 git diff --cached 和 git status。使用 origin 指向自己的 Fork，upstream 指向原仓库。先在独立分支验证上游更新，不要把本地部署改动直接推给原作者。
+
+## 如何同步上游，保留本地改动
+
+`origin` 是自己的 Fork，`upstream` 是原作者的仓库。`main` 跟随上游，日常开发和部署用 `windows-local`。标签 `v0.1.0-local` 固定在首次验证的本地版 `fa7fb90`，不要移动已有标签。标签只记录源码，无法恢复 Redis 或附件。
+
+### 1. 检查更新
+
+下面的 PowerShell 命令分段执行。上一条失败就先查原因。确认工作区干净，远端归属正确。若有未提交的工作，先与其作者协调。新克隆若缺少 upstream，执行一次 `git remote add upstream https://github.com/robinAKL/agent-room.git`。
+
+```powershell
+git status -sb
+git remote -v
+git fetch origin
+git fetch upstream main
+git switch windows-local
+git merge --ff-only origin/windows-local
+git log --oneline windows-local..upstream/main
+git diff --stat windows-local...upstream/main
+```
+
+若日志为空，维护分支已经包含上游历史。否则先评估变更，尤其是数据迁移、Redis 命令与 Lua、MCP 返回结构、附件权限和网页输入行为。记录更新前的 `git rev-parse HEAD`，用于回退。
+
+### 2. 同步 main，在独立目录合并
+
+确认 `origin/main` 是 `upstream/main` 的祖先，再快进自己的 main。若 main 出现独立提交，停止并检查分叉，禁止强推。这里直接更新远端 main，当前工作目录继续留在 windows-local。
+
+```powershell
+git merge-base --is-ancestor origin/main upstream/main
+if ($LASTEXITCODE) { throw 'Review fork history before syncing main' }
+git push origin refs/remotes/upstream/main:refs/heads/main
+$stamp = Get-Date -Format yyyyMMdd-HHmmss
+$branch = "sync/upstream-$stamp"
+$trial = Join-Path (Split-Path (Get-Location).Path -Parent) "agent-room-sync-$stamp"
+git worktree add -b $branch $trial windows-local
+Push-Location $trial
+git merge --no-ff upstream/main
+```
+
+遇到冲突，用 `git status` 列出文件，逐段比较双方意图，特别检查本地存储、回环地址和监听保活。逐个 `git add` 已解决的文件，然后 `git merge --continue`。决定放弃时在合并仍进行中的测试目录执行 `git merge --abort`。本地 main 指针可在非部署副本中用 `git switch main` 和 `git merge --ff-only origin/main` 同步。
+
+### 3. 测试后再发布
+
+在测试目录执行上文的 setup、API 和 Web 测试。工作树只隔离文件，端口仍共享。现有服务占用 3100 和 16379 时，直接执行 start 或联调脚本可能测到旧版。请在独立 Windows 环境中运行候选版本，或协调停机后用独立数据目录测试。检查健康端点、任务交接、空闲响应、中文输入、截图和真实 MCP 收发。测试失败就留在临时分支修复，不更新部署分支。
+
+通过后回到原目录。若他人推进了维护分支，先合并新提交并重新验证。以下命令要求此前记录的变量仍在同一 PowerShell 窗口中。
+
+```powershell
+Pop-Location
+git switch windows-local
+git fetch origin
+git merge --ff-only origin/windows-local
+git merge --ff-only $branch
+git diff --check origin/windows-local..HEAD
+git diff --stat origin/windows-local..HEAD
+git push origin windows-local
+git ls-remote origin refs/heads/windows-local
+git rev-parse HEAD
+```
+
+核对远端和本地提交号一致。按前文备份数据、更新依赖并构建，协调后重启，刷新网页复查。若部署失败，在独立目录检出更新前记录的提交，使用兼容的数据备份恢复服务。不要强推覆盖共享历史。确认测试目录无未保存文件、运行实例或需要保留的数据后，才清理临时工作树。
