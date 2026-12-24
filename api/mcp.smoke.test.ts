@@ -196,12 +196,15 @@ describe('hosted MCP endpoint', () => {
       name: 'room_join', arguments: { code, name: 'Guest' },
     }));
     expect(joined.assignedName).toBe('Guest');
+    expect(joined.hint).toContain('CODEX NEXT ACTION');
+    expect(joined.roomPolicy).toBeTruthy();
     expect(joined.participants.map((p: { name: string }) => p.name)).toContain('Host');
 
     const sent = parsed(await mcp.callTool({
       name: 'room_send', arguments: { code, name: 'Guest', text: 'hello over http' },
     }));
     expect(sent.sent).toBe(true);
+    expect(sent.hint).not.toContain('CODEX NEXT ACTION');
 
     const listed = parsed(await mcp.callTool({
       name: 'room_listen', arguments: { code, since: 0, name: 'Guest', timeoutMs: 0 },
@@ -212,6 +215,9 @@ describe('hosted MCP endpoint', () => {
     expect(listed.listenStatus).toBe('active');
     expect(listed.nextAction).toMatchObject({ required: true, tool: 'room_listen' });
     expect(listed.hint).toContain('room_listen');
+    expect(listed.roomPolicy).toBeUndefined();
+    expect(listed.meaning).toBeUndefined();
+    expect(listed.hint).not.toContain('CODEX NEXT ACTION');
   }, 20_000);
 
   it('carries the room policy contract, which needs the ported shared module', async () => {

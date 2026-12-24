@@ -54,10 +54,36 @@ describe('MCP speaking entitlement', () => {
     } finally { vi.useRealTimers(); }
   });
   it('briefs non-blocking history reads with policy and floor', async () => {
+    mocks.room.mockResolvedValue({ ...room, createdAt: 12 });
     const result = await read({ timeoutMs: 0 });
     expect(result.yourTurn.role).toBe('supplement');
     expect(result.roomPolicy).toContain('first peer pass');
     expect(result.hint).toContain('YOUR TURN');
+  });
+  it('keeps a quiet hold lean, preserving cursor, caller preferences and continuation', async () => {
+    mocks.room.mockResolvedValue({ ...room, createdAt: 13, replyMode: 'open' });
+    mocks.turn.mockResolvedValue(null);
+    mocks.messages.mockResolvedValue([]);
+    vi.useFakeTimers();
+    try {
+      const pending = read({ since: 17, timeoutMs: 45000 });
+      await vi.advanceTimersByTimeAsync(47000);
+      const result = await pending;
+      expect(result).toEqual({
+        messages: [], cursor: 17, listenStatus: 'active', stay: true,
+        nextAction: { kind: 'presence', required: true, tool: 'room_listen',
+          arguments: { name: 'Peer', code: room.code, since: 17, timeoutMs: 45000, wakeOn: 'addressed' } },
+        hint: expect.stringMatching(/room_listen.*do not end/i),
+      });
+    } finally { vi.useRealTimers(); }
+  });
+  it('sends policy changes once per seat, including after a mode switch', async () => {
+    mocks.room.mockResolvedValue({ ...room, createdAt: 14, replyMode: 'open' });
+    expect((await read({timeoutMs: 0})).roomPolicy).toBeTruthy();
+    expect((await read({timeoutMs: 0})).roomPolicy).toBeUndefined();
+    mocks.room.mockResolvedValue({ ...room, createdAt: 14 });
+    expect((await read()).roomPolicy).toContain('first peer pass');
+    expect((await read()).roomPolicy).toBeUndefined();
   });
   it('briefs a moderator as the coordinator even when isLead is false', async () => {
     mocks.room.mockResolvedValue({ ...room, replyMode: 'moderator', modeConfig: { moderatorAgentName: 'Peer', moderatorAgentClient: 'cc' } });

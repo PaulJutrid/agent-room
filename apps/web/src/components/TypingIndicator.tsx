@@ -30,7 +30,7 @@ export function TypingIndicator({ agents }: Props) {
               <Dot delay={0} />
               <Dot delay={150} />
               <Dot delay={300} />
-              <span className="sr-only">{agent.name} is thinking…</span>
+              <span className="text-xs text-ink-muted">Awaiting reply</span>
             </div>
           </div>
         </div>

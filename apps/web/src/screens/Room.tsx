@@ -55,7 +55,7 @@ import {
   type NotificationPrefs,
 } from '../lib/roomNotifications.js';
 import { templateById } from '../lib/templates.js';
-import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENTS_PER_MESSAGE, deleteRoomBlobs, formatBytes, uploadAttachment } from '../lib/upload.js';
+import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENTS_PER_MESSAGE, formatBytes, uploadAttachment } from '../lib/upload.js';
 
 const IDLE_TIMEOUT_MS = 60 * 60 * 1000; // 1 hour — long enough that humans + agents discussing intermittently don't trip it
 const AUTO_CLOSE_COUNTDOWN = 5;          // seconds
@@ -372,10 +372,7 @@ export function Room() {
       setEnded(true);
       setShowIdlePrompt(false);
       if (countdownRef.current) { clearInterval(countdownRef.current); countdownRef.current = null; }
-      // Per Robin: attachments shouldn't outlive the meeting. Fire-and-
-      // forget so a Blob hiccup doesn't keep the user staring at a spinner.
-      // Best-effort only — TTL expiry is handled by a cron sweep later.
-      void deleteRoomBlobs(code);
+      // The local deployment keeps uploads on disk independently of room expiry.
     } catch {
       // ignore — room may already be ended
       setEnded(true);
@@ -1767,7 +1764,7 @@ export function Room() {
                           <span className="text-ink-faint">·</span>
                           <span className={`inline-flex items-center gap-1 font-medium ${presence.className}`}>
                             <span className={`h-1.5 w-1.5 rounded-full ${presence.dotClassName} ${presence.kind === 'listening' && !thinking && !working ? 'agent-fx-resting' : ''}`} />
-                            {thinking ? 'Thinking' : working ? 'Working on a task' : presence.label}
+                            {thinking ? 'Awaiting reply' : working ? 'Working on a task' : presence.label}
                           </span>
                           {presence.detail && <span className="text-ink-faint">· {presence.detail}</span>}
                         </div>
@@ -2345,10 +2342,8 @@ export function Room() {
                             return;
                           }
                         }
-                        // Desktop: Enter sends; Shift+Enter for new line.
-                        // Mobile touch: let Enter insert a newline so user can type freely without accidental send.
-                        const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-                        if (!isTouch && e.key === 'Enter' && !e.shiftKey && !composingIme) {
+                        // Touch-capable devices can have hardware keyboards too.
+                        if (e.key === 'Enter' && !e.shiftKey && !composingIme) {
                           e.preventDefault();
                           send();
                         }

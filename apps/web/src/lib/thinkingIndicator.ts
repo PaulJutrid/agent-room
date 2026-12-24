@@ -6,8 +6,7 @@ an inference from what the room already shows, kept deliberately narrow:
 
   - a person spoke, and the agent has not posted since;
   - the agent is actually present (listening or recently seen), can speak, and
-    is one the message could be for: in open mode the agents it @-mentions, or
-    every present agent when it mentions none; in sequential / moderator mode
+    is one the message could be for: in open mode only agents it explicitly @-mentions; in sequential / moderator mode
     only the agent holding the turn;
   - and it is recent. A reply normally lands within seconds; past
     AGENT_FIRST_OUTPUT_TIMEOUT_MS a silent agent is treated as not answering
@@ -54,8 +53,7 @@ export function pendingThinkingAgents(input: ThinkingInput): string[] {
   if (mode === 'sequential' || mode === 'moderator') {
     candidates = input.turnHolder ? candidates.filter(name => name === input.turnHolder) : [];
   } else {
-    const directed = mentionedAgents(lastWeb.text ?? '', candidates);
-    if (directed.length > 0) candidates = directed;
+    candidates = mentionedAgents(lastWeb.text ?? '', candidates);
   }
 
   // Anything an agent posted since the person's message ends its wait.

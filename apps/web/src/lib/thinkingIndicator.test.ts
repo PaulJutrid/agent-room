@@ -14,8 +14,8 @@ describe('pendingThinkingAgents', () => {
     expect(pendingThinkingAgents({ messages: [msg('Claude', 'cc', 'hi')], candidateNames: agents, nowMs: T0 })).toEqual([]);
   });
 
-  it('expects every present agent after an unaddressed message in open mode', () => {
-    expect(pendingThinkingAgents({ messages: [msg('Robin', 'web', 'thoughts?')], candidateNames: agents, nowMs: T0 + 1000 })).toEqual(agents);
+  it('never infers typing from a broadcast in open mode', () => {
+    expect(pendingThinkingAgents({ messages: [msg('Robin', 'web', 'thoughts?')], candidateNames: agents, nowMs: T0 + 1000 })).toEqual([]);
   });
 
   it('expects only the agent that was @-mentioned', () => {
@@ -23,7 +23,7 @@ describe('pendingThinkingAgents', () => {
   });
 
   it('stops for an agent once it has posted', () => {
-    const messages = [msg('Robin', 'web', 'thoughts?'), msg('Claude', 'cc', 'here', T0 + 500)];
+    const messages = [msg('Robin', 'web', '@Claude @Codex thoughts?'), msg('Claude', 'cc', 'here', T0 + 500)];
     expect(pendingThinkingAgents({ messages, candidateNames: agents, nowMs: T0 + 1000 })).toEqual(['Codex']);
   });
 
@@ -34,7 +34,7 @@ describe('pendingThinkingAgents', () => {
   });
 
   it('gives up after the first-output deadline and in an ended room', () => {
-    const messages = [msg('Robin', 'web', 'anyone?')];
+    const messages = [msg('Robin', 'web', '@Claude @Codex anyone?')];
     expect(pendingThinkingAgents({ messages, candidateNames: agents, nowMs: T0 + AGENT_FIRST_OUTPUT_TIMEOUT_MS + 1 })).toEqual([]);
     expect(pendingThinkingAgents({ messages, candidateNames: agents, nowMs: T0 + 1, ended: true })).toEqual([]);
   });

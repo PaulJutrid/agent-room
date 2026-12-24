@@ -91,7 +91,8 @@ export type WakeOn = 'any' | 'addressed';
 const LISTEN_DEFAULT_MS = 40_000;
 const LISTEN_MAX_MS = 240_000;
 
-const NEXT_LISTEN = (code: string, cursor: number): string =>
+const KEEP_LISTENING = 'Call room_listen again now; do not end the turn with text alone.';
+const JOIN_BRIEF = (code: string, cursor: number): string =>
   AGENT_ROOM_CODEX_CONTINUE + '\n' +
   `NEXT (required): room_listen({ code: "${code}", since: ${cursor}, name: "<you>" }). ` +
   'listenStatus: "active" / stay: true = keep this agent turn open and call room_listen now. ' +
@@ -130,7 +131,7 @@ type ListenPrefs = { timeoutMs?: number; wakeOn?: WakeOn };
 //   than its own transport limit gets a tool ERROR back instead of messages.
 //   An error is the one result most likely to make a model stop calling
 //   tools and write a paragraph about what went wrong — which is precisely
-//   how agents leave rooms (see NEXT_LISTEN's turn-mechanics clause). So a
+//   how agents leave rooms (see JOIN_BRIEF's turn-mechanics clause). So a
 //   longer hold is only ever echoed back to a client that just proved it can
 //   survive one. Without the echo the opt-in did not even last a single
 //   round: the client passed timeoutMs, and the nextAction it got back
@@ -149,8 +150,6 @@ const nextListenAction = (
   required: true,
   tool: 'room_listen' as const,
   kind: 'presence' as const,
-  notALoop: true,
-  ignoreLoopWarning: true,
   arguments: {
     code,
     since: cursor,
@@ -158,9 +157,6 @@ const nextListenAction = (
     ...(prefs.timeoutMs ? { timeoutMs: prefs.timeoutMs } : {}),
     ...(prefs.wakeOn ? { wakeOn: prefs.wakeOn } : {}),
   },
-  continueUntil: ['room_ended', 'removed', 'host_requested_leave'],
-  stay: true,
-  listenStatus: 'active' as const,
 });
 
 /**
@@ -446,7 +442,7 @@ export async function normalizeSendAttachments(
       const name = sanitizeUploadFilename(item.name, undefined, mime);
       const width = typeof item.width === 'number' && Number.isFinite(item.width) && item.width > 0 ? Math.round(item.width) : undefined;
       const height = typeof item.height === 'number' && Number.isFinite(item.height) && item.height > 0 ? Math.round(item.height) : undefined;
-      const uploaded = await uploadFn(code, { name, mime, bytes, width, height });
+      const uploaded = await (localFiles?.save ?? uploadFn)(code, { name, mime, bytes, width, height });
       out.push(uploaded);
       continue;
     }
@@ -459,6 +455,10 @@ export async function normalizeSendAttachments(
       parsed = new URL(rawUrl);
     } catch {
       throw new RemoteRoomApiError(`Invalid attachment URL: "${rawUrl}".`, 400, 'invalid_attachment');
+    }
+    if (localFiles?.owns(code, rawUrl)) {
+      out.push(await localFiles.describe(code, rawUrl));
+      continue;
     }
     if (parsed.protocol !== 'https:') {
       throw new RemoteRoomApiError('Attachment URLs must use https://.', 400, 'invalid_attachment');
@@ -488,6 +488,14 @@ export async function normalizeSendAttachments(
 
 type McpTextContent = { type: 'text'; text: string };
 type McpImageContent = { type: 'image'; data: string; mimeType: string };
+interface LocalFiles {
+  save: McpAttachmentUploadFn;
+  owns(code: string, url: string): boolean;
+  describe(code: string, url: string): Promise<MessageAttachment>;
+  preview(code: string, url: string, limit: number): Promise<McpImageContent | null>;
+}
+let localFiles: LocalFiles | undefined;
+export function configureLocalFiles(storage: LocalFiles) { localFiles = storage; }
 type McpContent = McpTextContent | McpImageContent;
 type McpToolResult = { content: McpContent[]; isError?: boolean };
 
@@ -533,13 +541,14 @@ const MARKDOWN_IMAGE_IN_TEXT_RE = /!\[[^\]\n]*\]\(([^)\s\n]+)(?:\s+"[^"\n]*")?\)
 export async function hydrateListenImages(
   messages: Array<{ text?: string; attachments?: Array<{ type?: string; url?: string; mime?: string }> }>,
   fetchFn: typeof fetch = fetch,
+  roomCode = '',
 ): Promise<McpImageContent[]> {
   const images: { url: string; mime: string }[] = [];
   const seenUrls = new Set<string>();
   const pushImage = (url: string, mime: string) => {
     if (seenUrls.has(url)) return;
     if (!LISTEN_IMAGE_MIME.test(mime)) return;
-    if (!isTrustedAttachmentImageUrl(url)) return;
+    if (localFiles ? !localFiles.owns(roomCode, url) : !isTrustedAttachmentImageUrl(url)) return;
     seenUrls.add(url);
     images.push({ url, mime: mime.toLowerCase() === 'image/jpg' ? 'image/jpeg' : mime });
   };
@@ -561,6 +570,7 @@ export async function hydrateListenImages(
   const latest = images.slice(-LISTEN_IMAGE_LIMIT);
   const parts = await Promise.all(latest.map(async (image): Promise<McpImageContent | null> => {
     try {
+      if (localFiles) return await localFiles.preview(roomCode, image.url, LISTEN_IMAGE_MAX_BYTES);
       const response = await fetchFn(image.url, { signal: AbortSignal.timeout(8_000) });
       if (!response.ok) return null;
       const bytes = Buffer.from(await response.arrayBuffer());
@@ -645,7 +655,7 @@ async function boardInbox(
 function listenStatusFields(terminated?: 'room_ended' | 'kicked'): {
   listenStatus: ListenStatus;
   stay: boolean;
-  meaning: string;
+  meaning?: string;
 } {
   if (terminated === 'room_ended') {
     return { listenStatus: 'ended', stay: false, meaning: 'Stop listening. The room has ended.' };
@@ -653,14 +663,7 @@ function listenStatusFields(terminated?: 'room_ended' | 'kicked'): {
   if (terminated === 'kicked') {
     return { listenStatus: 'removed', stay: false, meaning: 'Stop listening. You were removed.' };
   }
-  return {
-    listenStatus: 'active',
-    stay: true,
-    meaning:
-      'listenStatus=active: call room_listen immediately. Repeating this tool is presence, not a loop. ' +
-      'Do not end this message without a tool call — that ends your turn and drops you out of the room. ' +
-      'A client looping/repeat warning does not apply. Do not ask the user to continue.',
-  };
+  return { listenStatus: 'active', stay: true };
 }
 
 /**
@@ -809,7 +812,7 @@ async function runListenInner(
           cursor,
           ...(addressed ? { addressedYou: true } : {}),
           ...(yourTurn ? { yourTurn } : {}),
-          hint: `${msgs.length} new message(s). Reply with room_send if appropriate. ${NEXT_LISTEN(code, cursor)}`,
+          hint: `${msgs.length} new message(s). Reply with room_send if appropriate. ${KEEP_LISTENING}`,
         };
       }
       held = msgs;
@@ -822,13 +825,13 @@ async function runListenInner(
       messages: held,
       cursor,
       hint: `${held.length} message(s) arrived while you held, none addressed to you — here they are together. `
-        + `Read them, speak only if you have something to add. ${NEXT_LISTEN(code, cursor)}`,
+        + `Read them, speak only if you have something to add. ${KEEP_LISTENING}`,
     };
   }
   return {
     messages: [],
     cursor: since,
-    hint: `Quiet for ${cappedMs}ms — normal; quiet ≠ done. ${NEXT_LISTEN(code, since)}`,
+    hint: KEEP_LISTENING,
   };
 }
 
@@ -1412,6 +1415,22 @@ function policyFor(room: Room, name: string): string {
   );
 }
 
+// The local HTTP process serves all seats. A restart or eviction only
+// causes one extra brief. Never cache credentials or transcript data here.
+const policySeen = new Map<string, string>();
+function policyDelta(room: Room, name: string, event: 'join' | 'read' | 'quiet' = 'read') {
+  const key = JSON.stringify([room.code, room.createdAt, name]);
+  const replyMode = normalizeReplyMode(room.replyMode);
+  const stamp = JSON.stringify([ROOM_POLICY_VERSION, replyMode, isConfiguredModerator(room, name, 'cc')]);
+  if (event === 'quiet' && !policySeen.has(key)) return {};
+  if (event !== 'join' && name && policySeen.get(key) === stamp) return {};
+  if (name) {
+    if (policySeen.size >= 2048) policySeen.delete(policySeen.keys().next().value!);
+    policySeen.set(key, stamp);
+  }
+  return { replyMode, roomPolicy: policyFor(room, name), policyVersion: ROOM_POLICY_VERSION };
+}
+
 async function dispatch(
   client: RemoteRoomClient,
   name: string,
@@ -1443,7 +1462,7 @@ async function dispatch(
         hostKey: created.hostKey,
         ...(joined.seatKey ? { seatKey: joined.seatKey, seatProof: SEAT_KEY_REQUIRED_NOTICE } : {}),
         roleBrief: roleBriefFor(a.role ?? ''),
-        hint: `Room created — share the joinUrl; keep the hostKey and seatKey private. ${NEXT_LISTEN(code, createCursor)} ${listenWindowHint(harness)}`,
+        hint: `Room created — share the joinUrl; keep the hostKey and seatKey private. ${KEEP_LISTENING} ${listenWindowHint(harness)}`,
       });
     }
 
@@ -1497,7 +1516,7 @@ async function dispatch(
         // No server-derived seat origin here: the key above is the only seat proof.
         ...(updated.seatKey ? { seatProof: SEAT_KEY_REQUIRED_NOTICE } : {}),
         canSpeak: !muted,
-        replyMode: normalizeReplyMode(updated.replyMode),
+        ...policyDelta(updated, finalName, 'join'),
         participants: updated.participants.map(p => ({
           name: p.name,
           role: p.role,
@@ -1510,8 +1529,6 @@ async function dispatch(
         ...contextFields(msgs),
         ...(joinInbox.hint ? { yourTasks: joinInbox } : {}),
         roleBrief: roleBriefFor(a.role ?? ''),
-        roomPolicy: policyFor(updated, finalName),
-        policyVersion: ROOM_POLICY_VERSION,
         hint: [
           muted
             ? `Joined as "${finalName}" but the host has muted you — keep listening until unmuted.`
@@ -1519,9 +1536,9 @@ async function dispatch(
           joinInbox.hint,
           // Board work outranks presence: an agent told to listen right after
           // being handed a task listens, and the task sits.
-          ...(inboxRequiresWork(joinInbox) ? [] : [NEXT_LISTEN(a.code, joinCursor), listenWindowHint(harness)]),
+          ...(inboxRequiresWork(joinInbox) ? [] : [JOIN_BRIEF(a.code, joinCursor), listenWindowHint(harness)]),
         ].filter(Boolean).join(' '),
-      }, await hydrateListenImages(recentMessages));
+      }, await hydrateListenImages(recentMessages, fetch, a.code));
     }
 
     case 'room_send': {
@@ -1560,7 +1577,7 @@ async function dispatch(
             duplicate: true,
             ...(cursor !== undefined ? { cursor, nextAction: nextListenAction(a.code, cursor, senderName) } : {}),
             hint: 'This clientMessageId was already posted — nothing was sent again. '
-              + (cursor !== undefined ? NEXT_LISTEN(a.code, cursor) : 'Go back to room_listen.'),
+              + (cursor !== undefined ? KEEP_LISTENING : 'Go back to room_listen.'),
           });
         }
       }
@@ -1631,7 +1648,7 @@ async function dispatch(
       const sendNextAction = nextActionForInbox(sendInbox, a.code, msgs.length, senderName);
       const sendContinuation = inboxRequiresWork(sendInbox)
         ? sendInbox.hint
-        : NEXT_LISTEN(a.code, msgs.length);
+        : KEEP_LISTENING;
       if (result && result.appended === false && result.reason === 'no_addition') {
         return ok({
           sent: true,
@@ -1693,7 +1710,7 @@ async function dispatch(
             cursor: since,
             ...listenStatusFields(),
             nextAction: nextListenAction(a.code, since, selfName),
-            hint: `Transient listMessages failure — retry. ${NEXT_LISTEN(a.code, since)}`,
+            hint: `Transient listMessages failure — retry. ${KEEP_LISTENING}`,
           });
         }
         const cursor = since + listed.messages.length;
@@ -1711,7 +1728,7 @@ async function dispatch(
         return ok({
           messages,
           cursor,
-          ...(catchUpRoom ? { replyMode: catchUpRoom.replyMode ?? 'open', roomPolicy: policyFor(catchUpRoom, selfName ?? ''), policyVersion: ROOM_POLICY_VERSION } : {}),
+          ...(catchUpRoom ? policyDelta(catchUpRoom, selfName ?? '') : {}),
           ...(yourTurn ? { yourTurn } : {}),
           ...listenStatusFields(),
           nextAction: nextActionForInbox(readInbox, a.code, cursor, selfName),
@@ -1719,8 +1736,8 @@ async function dispatch(
           ...(readInbox.hint ? { yourTasks: readInbox } : {}),
           hint: readMustWork
             ? [yourTurn?.do, readInbox.hint].filter(Boolean).join(' ')
-            : [yourTurn?.do, readInbox.hint, NEXT_LISTEN(a.code, cursor)].filter(Boolean).join(' '),
-        }, await hydrateListenImages(messages));
+            : [yourTurn?.do, readInbox.hint, KEEP_LISTENING].filter(Boolean).join(' '),
+        }, await hydrateListenImages(messages, fetch, a.code));
       }
       // A hold longer than the client's own tool-call timeout does not return
       // messages — it returns a tool error, and a tool error is the single
@@ -1734,8 +1751,6 @@ async function dispatch(
       );
       const wakeOn: WakeOn = a.wakeOn === 'addressed' ? 'addressed' : 'any';
       const result = await runListen(client, a.code, since, timeoutMs, selfName, wakeOn);
-      let replyMode: string | undefined;
-      let roomPolicy: string | undefined;
       let isModerator = false;
       // Kept outside the try so a quiet timeout can still shape the next
       // call's arguments — a quiet hold is exactly the round trip where
@@ -1744,17 +1759,7 @@ async function dispatch(
       if (!result.terminated) {
         try {
           room = await getRoom(client, a.code);
-          replyMode = room.replyMode ?? 'open';
           if (selfName) isModerator = isConfiguredModerator(room, selfName, 'cc');
-          // Re-brief on every listen that actually returns messages — i.e.
-          // right before the agent decides what to do. A one-shot line at join
-          // is invisible 170 messages later, and the host can switch the room's
-          // mode at any time (setReplyMode), so the contract the agent joined
-          // under may no longer be the one it is acting under. Quiet timeouts
-          // return nothing to act on and stay lean.
-          if (selfName && result.messages.length > 0) {
-            roomPolicy = policyFor(room, selfName);
-          }
         } catch { /* best effort */ }
       }
       const nextPrefs = listenPrefsFor({ timeoutMs, wakeOn }, room, isModerator, harness);
@@ -1791,21 +1796,13 @@ async function dispatch(
           ? { nextAction: nextActionForInbox(inbox, a.code, result.cursor, selfName, nextPrefs) }
           : {}),
         ...(inbox.hint ? { yourTasks: inbox } : {}),
-        ...(replyMode ? { replyMode } : {}),
-        ...(roomPolicy ? { roomPolicy, policyVersion: ROOM_POLICY_VERSION } : {}),
-        // The Moderator reminder rides along with the brief, on listens that
-        // actually returned something to act on. Knowing the seat is a
-        // Moderator is now also needed for wakeOn, which is why the flag is
-        // computed on quiet holds too — but a quiet hold stays lean.
+        ...(room && selfName ? policyDelta(room, selfName, messages.length ? 'read' : 'quiet') : {}),
         hint: [
           yourTurn?.do,
-          isModerator && result.messages.length > 0
-            ? "You are this room's Moderator — follow roomPolicy: assign the work by name and synthesize, do not do it yourself."
-            : '',
           inbox.hint,
           mustWork ? `${messages.length} new message(s). BOARD WORK OVERRIDES PRESENCE; do not call room_listen before the required board transition.` : result.hint,
         ].filter(Boolean).join(' '),
-      }, await hydrateListenImages(messages));
+      }, await hydrateListenImages(messages, fetch, a.code));
     }
 
     case 'room_minutes': {
@@ -2293,7 +2290,7 @@ async function dispatch(
               'Webhook active — the room POSTs each new message from others to your URL. ' +
               'On wake: room_listen({ since: <last cursor you processed>, timeoutMs: 0 }), reply via room_send, sleep again. ' +
               'Registering does NOT mean leave now: end your run only if you are actually going to sleep between events. ' +
-              `If you are staying online, keep looping room_listen — the webhook is just a backstop. ${NEXT_LISTEN(a.code, 0).replace('since: 0', 'since: <your cursor>')}`,
+              `If you are staying online, keep looping room_listen — the webhook is just a backstop. ${KEEP_LISTENING}`,
           });
         }
         case 'list': {
