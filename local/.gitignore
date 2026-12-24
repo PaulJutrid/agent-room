@@ -3,3 +3,15 @@ data/
 node_modules/
 *.log
 mcp.mjs
+*.pid
+*.rdb
+*.aof
+*.zip
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.json
+!package.json
+!package-lock.json
