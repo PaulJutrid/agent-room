@@ -6,6 +6,7 @@ import { ROOM_POLL_MS } from '@agent-room/shared';
 import { ENV } from '../env.js';
 import { Avatar } from '../components/Avatar.js';
 import { AgentRoomLogo } from '../components/AgentRoomLogo.js';
+import { ThemeToggle } from '../components/ThemeToggle.js';
 import { colorForName, initialsFor } from '../lib/colors.js';
 import { copyText } from '../lib/copy.js';
 import { templateById, roleLabelFor } from '../lib/templates.js';
@@ -84,10 +85,11 @@ export function Lobby() {
 
   const header = (
     <div className="bg-white px-6 py-5">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
         <Link to="/" aria-label="Agent Room home" className="inline-block hover:opacity-85 transition">
           <AgentRoomLogo markClassName="h-7 w-7" wordmarkClassName="text-base" />
         </Link>
+        <ThemeToggle compact />
       </div>
     </div>
   );

@@ -1,0 +1,198 @@
+/* Semantic theme tokens + targeted dark-mode overrides for upstream utility classes. */
+:root {
+  color-scheme: light;
+  --ar-canvas: 244 245 247;
+  --ar-ink: 15 23 41;
+  --ar-ink-muted: 58 67 86;
+  --ar-ink-soft: 104 114 134;
+  --ar-ink-faint: 154 162 177;
+  --ar-surface: 255 255 255;
+  --ar-surface-soft: 248 249 251;
+  --ar-surface-softer: 246 247 249;
+  --ar-surface-sunken: 238 240 243;
+  --ar-border: 227 230 235;
+  --ar-border-faint: 236 238 242;
+  --ar-paper: 255 255 255;
+  --ar-paper-2: 243 245 248;
+  --ar-paper-3: 233 236 241;
+  --ar-line: 227 230 235;
+  --ar-line-strong: 201 206 216;
+  --ar-strong: 43 95 217;
+  --ar-strong-2: 35 80 188;
+  --ar-signal: 43 95 217;
+  --ar-signal-text: 35 80 188;
+  --ar-signal-bg: 243 246 254;
+  --ar-accent: 43 95 217;
+  --ar-accent-tint: 237 242 253;
+  --ar-accent-tint-border: 201 215 247;
+  --ar-accent-deep: 35 80 188;
+  --ar-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+}
+
+html.dark {
+  color-scheme: dark;
+  --ar-canvas: 11 15 23;
+  --ar-ink: 232 238 248;
+  --ar-ink-muted: 184 196 216;
+  --ar-ink-soft: 138 153 178;
+  --ar-ink-faint: 102 117 143;
+  --ar-surface: 16 21 32;
+  --ar-surface-soft: 21 27 40;
+  --ar-surface-softer: 25 32 47;
+  --ar-surface-sunken: 31 40 58;
+  --ar-border: 38 48 68;
+  --ar-border-faint: 30 39 56;
+  --ar-paper: 16 21 32;
+  --ar-paper-2: 22 29 43;
+  --ar-paper-3: 30 39 56;
+  --ar-line: 38 48 68;
+  --ar-line-strong: 58 72 99;
+  --ar-strong: 59 110 245;
+  --ar-strong-2: 47 95 224;
+  --ar-signal: 96 144 255;
+  --ar-signal-text: 138 176 255;
+  --ar-signal-bg: 23 36 64;
+  --ar-accent: 96 144 255;
+  --ar-accent-tint: 23 36 64;
+  --ar-accent-tint-border: 45 73 130;
+  --ar-accent-deep: 147 183 255;
+  --ar-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.28);
+
+  --fx-signal: #6090FF;
+  --fx-ok: #34D399;
+  --fx-ok-bg: #0F2B24;
+  --fx-danger: #FB7185;
+  --fx-paper: #101520;
+  --fx-line: #263044;
+}
+
+/* Override high-opacity white surfaces in upstream components without touching their JSX. */
+html.dark .bg-white {
+  background-color: rgb(var(--ar-surface)) !important;
+}
+html.dark .bg-white\/90 {
+  background-color: rgb(var(--ar-surface) / 0.9) !important;
+}
+html.dark .bg-white\/85 {
+  background-color: rgb(var(--ar-surface) / 0.88) !important;
+}
+html.dark .bg-white\/70 {
+  background-color: rgb(var(--ar-surface) / 0.72) !important;
+}
+html.dark .bg-white\/60 {
+  background-color: rgb(var(--ar-surface) / 0.65) !important;
+}
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-white\/90:hover {
+  background-color: rgb(var(--ar-surface-softer)) !important;
+}
+
+/* Status tint overrides for readable contrast on dark backgrounds. */
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.2) !important;
+}
+html.dark .border-amber-200,
+html.dark .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #FCD34D !important;
+}
+html.dark .text-amber-800\/80 {
+  color: rgba(252, 211, 77, 0.85) !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-red-50 {
+  background-color: rgba(244, 63, 94, 0.12) !important;
+}
+html.dark .bg-rose-100,
+html.dark .bg-red-100 {
+  background-color: rgba(244, 63, 94, 0.2) !important;
+}
+html.dark .border-rose-200,
+html.dark .border-rose-300,
+html.dark .border-red-200,
+html.dark .border-red-300 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+html.dark .text-rose-600,
+html.dark .text-rose-700,
+html.dark .text-rose-800,
+html.dark .text-rose-900,
+html.dark .text-red-600 {
+  color: #FDA4AF !important;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+html.dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.2) !important;
+}
+html.dark .border-emerald-200,
+html.dark .border-emerald-300 {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 {
+  color: #6EE7B7 !important;
+}
+
+html.dark .bg-sky-50 {
+  background-color: rgba(56, 189, 248, 0.12) !important;
+}
+html.dark .border-sky-200 {
+  border-color: rgba(56, 189, 248, 0.32) !important;
+}
+html.dark .text-sky-800,
+html.dark .text-blue-700 {
+  color: #7DD3FC !important;
+}
+
+/* Suppress per-element transitions during explicit theme switches for an instant flip. */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+/* Home hero & CTA light gradients + grid overlay, and Report CTA gradient. */
+html.dark [class*="bg-[linear-gradient(180deg,#F6F8FC_0%,#FFFFFF_100%)]"] {
+  background-image: linear-gradient(180deg, #0D121D 0%, #101520 100%) !important;
+}
+html.dark [class*="background-image:linear-gradient(#E3E6EB_1px"] {
+  background-image: linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px) !important;
+}
+html.dark [class*="bg-[linear-gradient(135deg,#F3F6FE_0%,#FFFFFF_55%)]"] {
+  background-image: linear-gradient(135deg, rgba(59, 110, 245, 0.14) 0%, #101520 55%) !important;
+}
+html.dark .via-white.to-white {
+  background-image: linear-gradient(to bottom right, rgba(96, 144, 255, 0.12), rgb(var(--ar-surface)), rgb(var(--ar-surface))) !important;
+}
+
+/* Subtle dark scrollbars */
+html.dark {
+  scrollbar-color: rgb(var(--ar-line-strong)) rgb(var(--ar-surface));
+}
+html.dark ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html.dark ::-webkit-scrollbar-track {
+  background: rgb(var(--ar-surface));
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--ar-line-strong));
+  border-radius: 9999px;
+  border: 2px solid rgb(var(--ar-surface));
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--ar-ink-faint));
+}

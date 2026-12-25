@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 html, body, #root { height: 100%; }
-body { background: #F4F5F7; }
+body { background: rgb(var(--ar-canvas)); }
 
 /* Colours the room's motion draws with (same values as the Tailwind theme). */
 :root {

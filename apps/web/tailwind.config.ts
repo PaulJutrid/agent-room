@@ -1,6 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
@@ -9,57 +10,55 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
-        // "Graphite + lake blue": cool graphite neutrals with one primary hue,
-        // taken from the blue dot of the logo. The other logo colours only
-        // appear as small dots (tags, task state), never as large fills.
+        // "Graphite + lake blue": semantic tokens backed by CSS variables in dark-theme.css.
         ink: {
-          DEFAULT: '#0F1729',
-          muted: '#3A4356',
-          soft: '#687286',
-          faint: '#9AA2B1',
+          DEFAULT: 'rgb(var(--ar-ink) / <alpha-value>)',
+          muted: 'rgb(var(--ar-ink-muted) / <alpha-value>)',
+          soft: 'rgb(var(--ar-ink-soft) / <alpha-value>)',
+          faint: 'rgb(var(--ar-ink-faint) / <alpha-value>)',
         },
         surface: {
-          DEFAULT: '#FFFFFF',
-          soft: '#F8F9FB',
-          softer: '#F6F7F9',
-          sunken: '#EEF0F3',
+          DEFAULT: 'rgb(var(--ar-surface) / <alpha-value>)',
+          soft: 'rgb(var(--ar-surface-soft) / <alpha-value>)',
+          softer: 'rgb(var(--ar-surface-softer) / <alpha-value>)',
+          sunken: 'rgb(var(--ar-surface-sunken) / <alpha-value>)',
         },
         border: {
-          DEFAULT: '#E3E6EB',
-          faint: '#ECEEF2',
+          DEFAULT: 'rgb(var(--ar-border) / <alpha-value>)',
+          faint: 'rgb(var(--ar-border-faint) / <alpha-value>)',
         },
         paper: {
-          DEFAULT: '#FFFFFF',
-          2: '#F3F5F8',
-          3: '#E9ECF1',
+          DEFAULT: 'rgb(var(--ar-paper) / <alpha-value>)',
+          2: 'rgb(var(--ar-paper-2) / <alpha-value>)',
+          3: 'rgb(var(--ar-paper-3) / <alpha-value>)',
         },
         line: {
-          DEFAULT: '#E3E6EB',
-          strong: '#C9CED8',
+          DEFAULT: 'rgb(var(--ar-line) / <alpha-value>)',
+          strong: 'rgb(var(--ar-line-strong) / <alpha-value>)',
         },
         // Primary actions (white text passes WCAG AA).
         strong: {
-          DEFAULT: '#2B5FD9',
-          2: '#2350BC',
+          DEFAULT: 'rgb(var(--ar-strong) / <alpha-value>)',
+          2: 'rgb(var(--ar-strong-2) / <alpha-value>)',
         },
         // Mentions and live state share the primary hue instead of a second colour.
         signal: {
-          DEFAULT: '#2B5FD9',
-          text: '#2350BC',
-          bg: '#F3F6FE',
+          DEFAULT: 'rgb(var(--ar-signal) / <alpha-value>)',
+          text: 'rgb(var(--ar-signal-text) / <alpha-value>)',
+          bg: 'rgb(var(--ar-signal-bg) / <alpha-value>)',
         },
         accent: {
-          DEFAULT: '#2B5FD9',
-          tint: '#EDF2FD',
-          'tint-border': '#C9D7F7',
-          deep: '#2350BC',
+          DEFAULT: 'rgb(var(--ar-accent) / <alpha-value>)',
+          tint: 'rgb(var(--ar-accent-tint) / <alpha-value>)',
+          'tint-border': 'rgb(var(--ar-accent-tint-border) / <alpha-value>)',
+          deep: 'rgb(var(--ar-accent-deep) / <alpha-value>)',
         },
       },
       letterSpacing: {
         tight: '-0.011em',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(16,24,40,0.04), 0 1px 3px rgba(16,24,40,0.06)',
+        card: 'var(--ar-shadow-card)',
       },
     },
   },

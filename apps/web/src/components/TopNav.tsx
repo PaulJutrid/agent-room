@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { AgentRoomLogo } from './AgentRoomLogo.js';
 import { GithubStarButton } from './GithubStarButton.js';
+import { ThemeToggle } from './ThemeToggle.js';
 import { docsUrl } from '../lib/github.js';
 
 export function TopNav() {
@@ -20,6 +21,7 @@ export function TopNav() {
           </a>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <ThemeToggle />
           <GithubStarButton size="sm" className="hidden sm:inline-flex" />
           <Link
             to="/new"

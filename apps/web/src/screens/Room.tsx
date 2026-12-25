@@ -16,6 +16,7 @@ import { pendingThinkingAgents } from '../lib/thinkingIndicator.js';
 import { AgentRoomLogo } from '../components/AgentRoomLogo.js';
 import { AgentJoinNotice } from '../components/AgentJoinNotice.js';
 import { RoomExportMenu } from '../components/RoomExportMenu.js';
+import { ThemeToggle } from '../components/ThemeToggle.js';
 import { colorForName, initialsFor } from '../lib/colors.js';
 import { PRESENCE_STALE_MS, PRESENCE_DISCONNECTED_MS, extractArtifacts, type Message, type MessageAttachment, type Participant, type ReplyMode, type ReplyModeConfig, type SystemEventType } from '@agent-room/shared';
 import { appendSystemMessage, directInvoke, getTurnState, hostSkipCurrent, setMuted, setReplyMode, updateRoomTopic, createClient, createRoomReport, endRoom as endRoomApi, reactivateRoom as reactivateRoomApi, removeParticipant, type TurnState } from '@agent-room/upstash-client';
@@ -1441,6 +1442,7 @@ export function Room() {
                   reportBusy={reportBusy}
                   onExportReport={messages.length > 0 ? handleExportReport : undefined}
                 />
+                <ThemeToggle compact />
                 <div className="relative">
                   <button
                     type="button"

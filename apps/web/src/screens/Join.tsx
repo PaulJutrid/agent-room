@@ -6,6 +6,7 @@ import { isValidCode, CODE_LEN } from '@agent-room/shared';
 import { ENV } from '../env.js';
 import { CodeInput } from '../components/CodeInput.js';
 import { AgentRoomLogo } from '../components/AgentRoomLogo.js';
+import { ThemeToggle } from '../components/ThemeToggle.js';
 import { AgentJoinQuickstart } from '../components/AgentJoinQuickstart.js';
 import { AgentJoinNotice } from '../components/AgentJoinNotice.js';
 import { colorForName, initialsFor } from '../lib/colors.js';
@@ -86,10 +87,11 @@ export function Join() {
   return (
     <>
       <div className="bg-white px-6 py-5">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <Link to="/" aria-label="Agent Room home" className="inline-block hover:opacity-85 transition">
             <AgentRoomLogo markClassName="h-7 w-7" wordmarkClassName="text-base" />
           </Link>
+          <ThemeToggle compact />
         </div>
       </div>
       <div className="max-w-md mx-auto mt-10 p-8 bg-surface border border-border rounded-xl shadow-card">

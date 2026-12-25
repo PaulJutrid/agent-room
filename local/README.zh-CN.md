@@ -12,6 +12,16 @@
 pwsh -NoProfile -File .\local\start.ps1
 ```
 
+也可直接启动原生轻量系统托盘（内置状态检测、Edge `--app=` 独立窗口、复制 MCP 地址与一键启停/重启服务），可选生成桌面或开始菜单快捷方式：
+
+```powershell
+pwsh -NoProfile -File .\local\start-tray.ps1
+pwsh -NoProfile -File .\local\stop.ps1
+pwsh -NoProfile -File .\local\create-shortcut.ps1 -Desktop
+```
+
+前端已内置浅色 / 暗黑 / 跟随系统切换（`Auto` / `Dark` / `Light`，偏好保存在 `localStorage` 的 `agent-room:theme`），并移除了上游的 Google Analytics 脚本。
+
 ```text
 http://127.0.0.1:3100/mcp?profile=full
 ```

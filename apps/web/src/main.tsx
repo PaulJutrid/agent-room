@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { router } from './router.js';
 import './index.css';
+import './dark-theme.css';
 
 // The open-source app runs fully anonymous: share the room code and
 // anyone joins. No auth wiring — room creation, messaging, and reports

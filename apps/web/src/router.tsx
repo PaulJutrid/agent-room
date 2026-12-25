@@ -1,5 +1,5 @@
-import { createBrowserRouter, useParams } from 'react-router-dom';
-import type { ReactNode } from 'react';
+import { createBrowserRouter, useLocation, useParams } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
 import { Home } from './screens/Home.js';
 import { McpTools } from './screens/McpTools.js';
 import { CreateMeeting } from './screens/CreateMeeting.js';
@@ -9,9 +9,27 @@ import { Report } from './screens/Report.js';
 import { Join } from './screens/Join.js';
 import { ToastHost } from './components/Toast.js';
 import { Analytics } from './components/Analytics.js';
+import { FloatingThemeToggle } from './components/ThemeToggle.js';
+import { initThemeSync } from './lib/theme.js';
+
+function hasInlineThemeToggle(pathname: string): boolean {
+  if (pathname === '/' || pathname === '/mcp' || pathname === '/tools' || pathname === '/new' || pathname === '/j') return true;
+  if (/^\/j\/[^/]+$/.test(pathname)) return true;
+  if (/^\/r\/[^/]+(?:\/lobby)?$/.test(pathname)) return true;
+  return false;
+}
 
 function Layout({ children }: { children: ReactNode }) {
-  return <><ToastHost /><Analytics />{children}</>;
+  const { pathname } = useLocation();
+  useEffect(() => initThemeSync(), []);
+  return (
+    <>
+      <ToastHost />
+      <Analytics />
+      {children}
+      {!hasInlineThemeToggle(pathname) && <FloatingThemeToggle />}
+    </>
+  );
 }
 
 // Wrappers force a full remount whenever :code changes. Without this
