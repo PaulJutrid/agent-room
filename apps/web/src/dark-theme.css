@@ -87,6 +87,30 @@ html.dark .hover\:bg-white\/90:hover {
   background-color: rgb(var(--ar-surface-softer)) !important;
 }
 
+/* Preserve intentionally dark bg-ink surfaces (hero banners, code blocks, toasts, dark CTAs). */
+html.dark .bg-ink {
+  background-color: #0B101D !important;
+}
+html.dark pre.bg-ink {
+  background-color: #090D16 !important;
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.16);
+}
+html.dark a.bg-ink {
+  background-color: #1A2336 !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--ar-line-strong));
+}
+html.dark div.fixed.bg-ink {
+  background-color: #1C2538 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgb(var(--ar-line-strong));
+}
+html.dark header.bg-ink .bg-white {
+  background-color: #E8EEF8 !important;
+  color: #0F1729 !important;
+}
+html.dark header.bg-ink .hover\:bg-white\/90:hover {
+  background-color: #D6E0F0 !important;
+}
+
 /* Status tint overrides for readable contrast on dark backgrounds. */
 html.dark .bg-amber-50 {
   background-color: rgba(245, 158, 11, 0.12) !important;

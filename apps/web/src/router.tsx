@@ -20,8 +20,24 @@ function hasInlineThemeToggle(pathname: string): boolean {
 }
 
 function Layout({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => initThemeSync(), []);
+  useEffect(() => {
+    if (hash) {
+      const id = hash.slice(1);
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        const raf = window.requestAnimationFrame(() => {
+          document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+        });
+        return () => window.cancelAnimationFrame(raf);
+      }
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname, hash]);
   return (
     <>
       <ToastHost />

@@ -6,6 +6,7 @@ import { ENV } from '../env.js';
 import { ROOM_TEMPLATES, templateById } from '../lib/templates.js';
 import { readSavedName, saveName } from '../lib/savedName.js';
 import { AgentRoomLogo } from '../components/AgentRoomLogo.js';
+import { BackButton } from '../components/BackButton.js';
 import { ThemeToggle } from '../components/ThemeToggle.js';
 
 const TEMPLATE_KEY = 'room:pending-template:';
@@ -72,9 +73,12 @@ export function CreateMeeting() {
     <div className="flex min-h-full flex-col">
       <div className="bg-white px-6 py-5">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <Link to="/" aria-label="Agent Room home" className="inline-block hover:opacity-85 transition">
-            <AgentRoomLogo markClassName="h-7 w-7" wordmarkClassName="text-base" />
-          </Link>
+          <div className="flex items-center gap-3">
+            <BackButton />
+            <Link to="/" aria-label="Agent Room home" className="inline-block hover:opacity-85 transition">
+              <AgentRoomLogo markClassName="h-7 w-7" wordmarkClassName="text-base" />
+            </Link>
+          </div>
           <ThemeToggle compact />
         </div>
       </div>
