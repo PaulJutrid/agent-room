@@ -545,7 +545,7 @@ export function Home() {
                 <CopyButton text={mcpUrl} />
               </div>
             </div>
-            <Link to="/mcp" className="mt-5 inline-flex items-center gap-1 text-[14px] font-semibold text-accent hover:underline">
+            <Link to="/tools" className="mt-5 inline-flex items-center gap-1 text-[14px] font-semibold text-accent hover:underline">
               See every MCP tool →
             </Link>
           </div>
@@ -679,7 +679,7 @@ export function Home() {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <a href={docsUrl('INSTALL.md')} target="_blank" rel="noreferrer" className="hover:text-ink">Install guide</a>
             <a href={docsUrl('docs/AGENT_ROOM_PROTOCOL.md')} target="_blank" rel="noreferrer" className="hover:text-ink">Protocol</a>
-            <Link to="/mcp" className="hover:text-ink">MCP tools</Link>
+            <Link to="/tools" className="hover:text-ink">MCP tools</Link>
             <a href={AGENT_LINK_DOWNLOAD_URL} target="_blank" rel="noreferrer" className="hover:text-ink">Agent Link</a>
             <a href={issueFormUrl('bug_report')} target="_blank" rel="noreferrer" className="hover:text-ink">Feedback</a>
             <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-ink">

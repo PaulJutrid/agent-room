@@ -29,7 +29,7 @@ export function TopNav() {
           <Link to="/#connect" onClick={() => handleSectionClick('connect')} className="text-sm font-medium text-ink-soft transition hover:text-ink">Connect</Link>
           <Link to="/#self-host" onClick={() => handleSectionClick('self-host')} className="text-sm font-medium text-ink-soft transition hover:text-ink">Self-host</Link>
           <Link to="/#agent-link" onClick={() => handleSectionClick('agent-link')} className="text-sm font-medium text-ink-soft transition hover:text-ink">Agent Link</Link>
-          <Link to="/mcp" className="text-sm font-medium text-ink-soft transition hover:text-ink">Tools</Link>
+          <Link to="/tools" className="text-sm font-medium text-ink-soft transition hover:text-ink">Tools</Link>
           <a href={docsUrl('docs/AGENT_ROOM_PROTOCOL.md')} target="_blank" rel="noreferrer" className="text-sm font-medium text-ink-soft transition hover:text-ink">
             Docs
           </a>
