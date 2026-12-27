@@ -12,9 +12,10 @@
 pwsh -NoProfile -File .\local\start.ps1
 ```
 
-也可直接启动原生轻量系统托盘（内置状态检测、Edge `--app=` 独立窗口、复制 MCP 地址与一键启停/重启服务），可选生成桌面或开始菜单快捷方式：
+也可直接启动原生轻量桌面端（零 .NET SDK / Rust 安装，基于 PowerShell 7 + WinForms + 官方 WebView2：独立窗口、随网页暗黑/浅色同步变色的 Windows 原生标题栏、点 `×` 缩进托盘不丢状态、单实例唤起；首次运行会由 `local/setup-webview2.ps1` 自动下载并校验官方 WebView2 包），或使用纯托盘版（调用 Edge `--app=` 独立窗口）：
 
 ```powershell
+pwsh -NoProfile -File .\local\start-app.ps1
 pwsh -NoProfile -File .\local\start-tray.ps1
 pwsh -NoProfile -File .\local\stop.ps1
 pwsh -NoProfile -File .\local\create-shortcut.ps1 -Desktop

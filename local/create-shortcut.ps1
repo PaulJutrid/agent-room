@@ -2,6 +2,7 @@
 param(
   [switch]$Desktop,
   [switch]$StartMenu,
+  [switch]$TrayOnly,
   [string]$OutDir
 )
 
@@ -68,16 +69,16 @@ if ($OutDir) {
 }
 
 $pwsh = (Get-Command pwsh.exe).Source
-$startTray = Join-Path $localDir 'start-tray.ps1'
+$launcher = Join-Path $localDir $(if ($TrayOnly) { 'start-tray.ps1' } else { 'start-app.ps1' })
 $shell = New-Object -ComObject WScript.Shell
 foreach ($dir in $targets) {
   $lnkPath = Join-Path $dir 'Agent Room Local.lnk'
   $sc = $shell.CreateShortcut($lnkPath)
   $sc.TargetPath = $pwsh
-  $sc.Arguments = "-NoProfile -WindowStyle Hidden -File `"$startTray`""
+  $sc.Arguments = "-NoProfile -WindowStyle Hidden -File `"$launcher`""
   $sc.WorkingDirectory = $repoRoot
   $sc.IconLocation = "$icoPath,0"
-  $sc.Description = 'Agent Room Local (Windows Tray + Standalone Window)'
+  $sc.Description = if ($TrayOnly) { 'Agent Room Local (Windows Tray + Edge App Window)' } else { 'Agent Room Local (WebView2 Desktop Window + Tray)' }
   $sc.Save()
   Write-Output "Created shortcut: $lnkPath"
 }
